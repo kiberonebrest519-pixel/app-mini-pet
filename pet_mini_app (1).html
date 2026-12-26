@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Пушистик — мини-приложение</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff7ed;--card:#fff;--ink:#392b24;--muted:#8d7b70;--pink:#ff8eaa;--orange:#ffb15c;--line:#f2e5d9;--green:#77c69a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fff1e5,#fff9f4 48%,#fff1f5);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 16px 34px}
+.app{max-width:520px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 16px}.brand{font-weight:900;font-size:23px}.coins{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #80512b0c}
+.pet{text-align:center;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0,#fff6ed 58%,#ffe9e8 100%)}
+.pet-emoji{font-size:100px;line-height:1.25;filter:drop-shadow(0 8px 5px #a66c3c22);animation:bob 2.5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}h1{font-size:22px;margin:4px 0}p{color:var(--muted);margin:5px 0 0;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#fffaf6;border-radius:16px;padding:12px}.stat-head{display:flex;justify-content:space-between;font-size:13px;font-weight:750;margin-bottom:8px}.bar{height:9px;background:#f0e8e1;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;border-radius:20px;background:linear-gradient(90deg,var(--pink),var(--orange));transition:width .3s}
+.section-title{font-size:17px;font-weight:850;margin:3px 0 12px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:16px;padding:14px 10px;font-size:14px;font-weight:800;color:var(--ink);background:#fff0e4;cursor:pointer;min-height:54px}.btn.primary{background:linear-gradient(135deg,#ff9eb7,#ffc27d);color:#4c3025}.btn:active{transform:scale(.98)}.wheel-wrap{text-align:center}.wheel{width:220px;height:220px;border-radius:50%;margin:8px auto 16px;border:8px solid #fff;box-shadow:0 5px 20px #9b654533;background:conic-gradient(#ffb15c 0 45deg,#ffd6a8 45deg 90deg,#ff91aa 90deg 135deg,#ffe6a8 135deg 180deg,#ffb15c 180deg 225deg,#ffd6a8 225deg 270deg,#ff91aa 270deg 315deg,#ffe6a8 315deg 360deg);position:relative;display:grid;place-items:center;transition:transform 4s cubic-bezier(.12,.7,.12,1)}
+.wheel:before{content:"🎡";font-size:58px;background:#fff;border-radius:50%;width:90px;height:90px;display:grid;place-items:center;box-shadow:0 2px 8px #0002}.pointer{font-size:26px;position:absolute;top:-4px;left:calc(50% - 13px);z-index:2;filter:drop-shadow(0 2px 2px #0002)}
+.result{min-height:26px;font-weight:800;color:#9a5a31}.badge{display:inline-block;background:#f5fff7;color:#387c56;border:1px solid #d9f0df;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750;margin:5px 3px 0}
+.tabs{display:flex;gap:8px;margin:12px 0}.tab{flex:1;border:1px solid var(--line);border-radius:14px;background:#fff;padding:11px 5px;font-weight:800;color:var(--muted)}.tab.active{background:#ffeadc;color:#6e402b;border-color:#ffd1b5}
+.panel{display:none}.panel.active{display:block}.small{font-size:12px;color:var(--muted);line-height:1.5}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#392b24;color:white;padding:11px 16px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}.toast.show{opacity:1}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:13px;font:inherit;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="brand">🐾 Пушистик</div><div class="coins">🪙 <span id="coins">20</span></div></div>
+  <div class="card pet">
+    <div class="pet-emoji" id="petEmoji">🐻</div>
+    <h1 id="petName">Пушистик</h1>
+    <p>Уровень <b id="level">1</b> · ⭐ <span id="xp">0</span>/100 опыта</p>
+    <div><span class="badge" id="goldHunger">🍗 Сытость: обычная</span><span class="badge" id="goldFun">✨ Счастье: обычное</span></div>
+  </div>
+  <div class="card">
+    <div class="section-title">Состояние питомца</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-head"><span>🍗 Голод</span><span id="hungerNum">100</span></div><div class="bar"><div class="fill" id="hungerBar"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>🎉 Счастье</span><span id="funNum">100</span></div><div class="bar"><div class="fill" id="funBar"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>⚡ Энергия</span><span id="energyNum">100</span></div><div class="bar"><div class="fill" id="energyBar"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>⭐ Уровень</span><span id="levelNum">1</span></div><div class="bar"><div class="fill" id="levelBar"></div></div></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="care">🐾 Уход</button>
+    <button class="tab" data-tab="wheelPanel">🎡 Колесо</button>
+    <button class="tab" data-tab="games">🎮 Игры</button>
+    <button class="tab" data-tab="shop">🛍 Магазин</button>
+  </div>
+  <div class="panel active" id="care">
+    <div class="card"><div class="section-title">Позаботься о питомце</div><div class="actions">
+      <button class="btn primary" onclick="act('feed')">🍗 Покормить<br>+25 голода</button>
+      <button class="btn" onclick="act('play')">🎉 Развлечь<br>+15 счастья</button>
+      <button class="btn" onclick="act('sleep')">😴 Спать<br>+30 энергии</button>
+      <button class="btn" onclick="renamePet()">✏️ Изменить имя</button>
+    </div></div>
+    <div class="card"><div class="section-title">✨ Суперэффекты</div><p class="small">Редкие призы колеса временно останавливают снижение голода или счастья.</p><div id="effectsText" class="small" style="margin-top:10px">Пока нет активных эффектов.</div></div>
+  </div>
+  <div class="panel" id="wheelPanel">
+    <div class="card wheel-wrap">
+      <div class="section-title">🎡 Колесо сюрпризов</div>
+      <p>Крути бесплатно и получай случайный подарок!</p>
+      <div class="pointer">🔻</div><div class="wheel" id="wheel"></div>
+      <button class="btn primary" id="spinBtn" style="width:100%" onclick="spin()">Крутить колесо</button>
+      <div class="result" id="wheelResult"></div>
+      <p class="small">Возможные призы: +5 / +10 счастья, монеты, опыт и золотые эффекты на 60 секунд.</p>
+    </div>
+  </div>
+  <div class="panel" id="games">
+    <div class="card"><div class="section-title">🎮 Угадай число</div><p>Угадай число от 1 до 5 и получи награду.</p><input id="guessInput" type="number" min="1" max="5" placeholder="Твоё число (1–5)"><button class="btn primary" style="width:100%" onclick="guess()">Проверить</button><div class="result" id="gameResult"></div></div>
+    <div class="card"><div class="section-title">🧠 Быстрая викторина</div><p id="quizQuestion">Сколько лап у кошки?</p><div class="actions"><button class="btn" onclick="quiz('4')">4</button><button class="btn" onclick="quiz('6')">6</button></div></div>
+  </div>
+  <div class="panel" id="shop">
+    <div class="card"><div class="section-title">🛍 Магазин</div><div class="actions">
+      <button class="btn" onclick="buy('hunger',30,10)">🍗 Еда +30<br>10 🪙</button>
+      <button class="btn" onclick="buy('fun',20,10)">🎉 Игрушка +20<br>10 🪙</button>
+      <button class="btn" onclick="buy('energy',30,10)">⚡ Энергия +30<br>10 🪙</button>
+      <button class="btn" onclick="buy('fun',50,20)">💖 Подарок +50<br>20 🪙</button>
+    </div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand(); if(tg.setHeaderColor)tg.setHeaderColor('#fff1e5');}
+const defaults={name:"Пушистик",hunger:100,fun:100,energy:100,level:1,xp:0,coins:20,gold_hunger_until:0,gold_fun_until:0,last:Date.now()};
+let pet={...defaults,...JSON.parse(localStorage.getItem("fluffyPet")||"{}")};
+let rotation=0,busy=false;
+function save(){pet.last=Date.now();localStorage.setItem("fluffyPet",JSON.stringify(pet));render();}
+function clamp(v){return Math.max(0,Math.min(100,Math.round(v)));}
+function xp(n){pet.xp+=n;while(pet.xp>=pet.level*100){pet.xp-=pet.level*100;pet.level++;pet.coins+=15;toast("🎉 Новый уровень! +15 монет");}}
+function toast(s){const t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
+function render(){
+ document.getElementById("petName").textContent=pet.name;document.getElementById("coins").textContent=pet.coins;document.getElementById("level").textContent=pet.level;document.getElementById("levelNum").textContent=pet.level;document.getElementById("xp").textContent=pet.xp;
+ for(const k of ["hunger","fun","energy"]){document.getElementById(k+"Num").textContent=pet[k];document.getElementById(k+"Bar").style.width=pet[k]+"%";}
+ document.getElementById("levelBar").style.width=(pet.xp/(pet.level*100)*100)+"%";
+ const now=Date.now()/1000,gh=now<pet.gold_hunger_until,gf=now<pet.gold_fun_until;
+ document.getElementById("goldHunger").textContent=gh?"🍗 Золотая сытость активна":"🍗 Сытость: обычная";
+ document.getElementById("goldFun").textContent=gf?"✨ Золотое счастье активно":"✨ Счастье: обычное";
+ let effects=[];if(gh)effects.push("🍗 Голод не уменьшается ещё "+Math.ceil(pet.gold_hunger_until-now)+" сек.");if(gf)effects.push("✨ Счастье не уменьшается ещё "+Math.ceil(pet.gold_fun_until-now)+" сек.");
+ document.getElementById("effectsText").textContent=effects.join(" ")||"Пока нет активных эффектов.";
+}
+function act(type){if(type==="feed"){pet.hunger=clamp(pet.hunger+25);xp(5);toast("🍗 Питомец покушал! +5 опыта");}
+ if(type==="play"){if(pet.energy<10)return toast("Питомец устал — дай ему поспать.");pet.fun=clamp(pet.fun+15);pet.energy=clamp(pet.energy-10);xp(5);toast("🎉 Отлично повеселились!");}
+ if(type==="sleep"){pet.energy=clamp(pet.energy+30);toast("😴 Энергия восстановлена!");}save();}
+function renamePet(){const n=prompt("Как назвать питомца?");if(n&&n.trim()&&n.trim().length<=20){pet.name=n.trim();save();toast("Имя изменено!");}}
+function buy(stat,amount,cost){if(pet.coins<cost)return toast("Не хватает монет!");pet.coins-=cost;pet[stat]=clamp(pet[stat]+amount);save();toast("Покупка успешна!");}
+function spin(){if(busy)return;busy=true;const b=document.getElementById("spinBtn");b.disabled=true;b.textContent="Колесо крутится…";document.getElementById("wheelResult").textContent="✨ Удачи!";
+ const prizes=[["🎉 +5 счастья","fun",5],["🎈 +10 счастья","fun",10],["💖 +15 счастья","fun",15],["🪙 +10 монет","coins",10],["⭐ +20 опыта","xp",20],["🍗 Золотая сытость — 60 сек.","gold_hunger",60],["✨ Золотое счастье — 60 сек.","gold_fun",60]];
+ const weights=[30,25,12,18,10,3,2];let r=Math.random()*weights.reduce((a,b)=>a+b,0),idx=0;for(;idx<weights.length-1;idx++){r-=weights[idx];if(r<0)break;}
+ const turns=5+Math.floor(Math.random()*3),segment=360/7;rotation+=turns*360+(360-idx*segment-segment/2);document.getElementById("wheel").style.transform=`rotate(${rotation}deg)`;
+ setTimeout(()=>{const [label,type,value]=prizes[idx];if(type==="fun")pet.fun=clamp(pet.fun+value);if(type==="coins")pet.coins+=value;if(type==="xp")xp(value);if(type==="gold_hunger")pet.gold_hunger_until=Math.max(Date.now()/1000,pet.gold_hunger_until)+value;if(type==="gold_fun")pet.gold_fun_until=Math.max(Date.now()/1000,pet.gold_fun_until)+value;save();document.getElementById("wheelResult").textContent="🏆 Твой приз: "+label;busy=false;b.disabled=false;b.textContent="Крутить ещё раз";},4100);
+}
+function guess(){const v=Number(document.getElementById("guessInput").value),n=1+Math.floor(Math.random()*5);if(v<1||v>5||!Number.isInteger(v)){toast("Введи число от 1 до 5");return;}if(v===n){pet.coins+=5;pet.fun=clamp(pet.fun+10);xp(10);document.getElementById("gameResult").textContent="🎉 Верно! Выпало "+n+". +5 монет, +10 счастья, +10 опыта.";}else{pet.fun=clamp(pet.fun+2);document.getElementById("gameResult").textContent="Выпало "+n+". Ничего страшного — +2 счастья за участие.";}pet.energy=clamp(pet.energy-5);save();}
+function quiz(answer){if(answer==="4"){pet.coins+=5;pet.fun=clamp(pet.fun+8);xp(8);toast("🧠 Верно! +5 монет и +8 опыта");}else{pet.fun=clamp(pet.fun+2);toast("Почти! У кошки обычно 4 лапы.");}save();}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
+function decay(){const now=Date.now()/1000;let elapsed=Math.floor((Date.now()-pet.last)/60000);if(elapsed>0){if(now>=pet.gold_hunger_until)pet.hunger=clamp(pet.hunger-2*elapsed);if(now>=pet.gold_fun_until)pet.fun=clamp(pet.fun-2*elapsed);pet.energy=clamp(pet.energy-elapsed);save();}else render();}
+decay();setInterval(decay,15000);render();
+</script>
+</body>
+</html>
